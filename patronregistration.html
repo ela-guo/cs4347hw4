@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang = "en">
+    <head>
+        <meta charset = "utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title> Pinecrest Public Library </title>
+        <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;700&display=swap" rel="stylesheet">
+        <link href="../static/styles.css" rel="stylesheet">
+        <script src="http://code.jquery.com/jquery-1.11.0.min.js"></script>
+        <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.11.1/jquery.min.js"></script>
+    </head>
+
+    <body>
+        <nav>
+            <div class="navbar">
+            </div>
+        </nav>
+        
+        <h2>Welcome!</h2>
+
+        <form method="post" id="registration_form">
+            <div class="imgcontainer">
+            </div>
+
+            <div class="container">
+                <label for="fname">
+                    <b>First name</b>
+                </label>
+                <input type="text" placeholder="" name="fname" id="fname" required>
+
+                <label for="lname">
+                    <b>Last name</b>
+                </label>
+                <input type="text" placeholder= "" name="lname" id="lname" required>
+
+
+                <label for="email">
+                    <b>Email</b>
+                </label>
+                <input type="text" placeholder="youremail@domain.com" name="email" id="login_email" required>
+
+                <label for="phone">
+                    <b>Phone number (omit dashes) </b>
+                </label>
+                <input type="text" placeholder="" name="phone" id="phone" optional>
+
+                <label for="psw">
+                    <b>Password</b>
+                </label>
+
+                <input type="password" placeholder="Enter Password" name="psw" id="login_psw" required>                  
+                <label for="cars">
+                    <b>Membership Type</b>
+                </label>
+                <select name="cars" id="cars">
+                    <option value="volvo">Standard</option>
+                    <option value="saab">Premium</option>
+                    <option value="mercedes">Student</option>
+                </select>
+                
+                <input type="submit" id="login_button" value="Submit">
+                
+            </div>
+        </form>
+
+        <div id="registration_info"></div>
+
+        <script src="../static/js/registration.js"></script>
+        <br>    
+        <div id="home">
+            <a href="homepage.html">
+                <button class="btn active"> Back to Home</button>
+            </a>
+        </div>
+
+    </body>
+</html>
