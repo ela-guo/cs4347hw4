@@ -2177,8 +2177,7 @@ INSERT INTO copy
         2000 + CRC32(CONCAT('t', n)) % 26 AS acquired,
      CASE 
 		    WHEN CRC32(CONCAT('a', n)) % 100 < 70 THEN 'Good'
-            WHEN CRC32(CONCAT('a', n)) % 100 < 90 THEN 'Worn'
-            WHEN CRC32(CONCAT('t', n)) % 100 < 96 THEN 'Lost'
+            WHEN CRC32(CONCAT('a', n)) % 100 < 95 THEN 'Worn'
             ELSE 'Damaged'
 	    END AS cond,
 		CASE
