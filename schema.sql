@@ -214,7 +214,7 @@ CREATE TABLE copy(
     FOREIGN KEY (catalog_id) REFERENCES material(catalog_id) ON DELETE RESTRICT,
     FOREIGN KEY (shelf_id) REFERENCES shelf(shelf_id) ON DELETE RESTRICT,
     CONSTRAINT check_status CHECK (status = 'Available' OR status = 'Checked Out' OR status = 'Lost' OR status = 'Damaged')
-) ENGINE = MyISAM;
+) ENGINE = InnoDB;
 -- catalog id restricted, since we should delete all copies from the database first before removing the material entry 
 -- shelf_id also restricted, the copy's shelf location should be adjusted before a shelf_id is deleted.
 
