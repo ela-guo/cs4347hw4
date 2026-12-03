@@ -2205,7 +2205,10 @@ INSERT INTO loan
         END as return_date,
      NULL AS fines,
         1 as copy_no,
-        CRC32(CONCAT('t', n)) % 30000 + 1 AS catalog_id,
+        CASE
+        	WHEN CRC32(CONCAT('t',n)) % 100 < 80 THEN CRC32(CONCAT('t', n)) % 100 + 1
+			ELSE CRC32(CONCAT('t',n)) %30000+1
+		END AS catalog_id,
         CRC32(CONCAT('a', n)) % 20000 + 1 AS card_no,
         CRC32(CONCAT('a', n)) % 100 + 1 AS emp_id FROM seq WHERE n < 500001;
 
