@@ -1,3 +1,33 @@
+SET @load_seed = 4347;
+
+-- Remove previous generated rows in child-to-parent order,
+-- keeping foreign key checks enabled so the schema still verifies every relationship.
+DELETE FROM access;
+DELETE FROM hold;
+DELETE FROM loan;
+DELETE FROM copy;
+DELETE FROM created_by;
+DELETE FROM book;
+DELETE FROM dvd;
+DELETE FROM cd;
+DELETE FROM ebook;
+DELETE FROM stream_title;
+DELETE FROM patron_phone;
+DELETE FROM patron;
+DELETE FROM staff;
+DELETE FROM shelf;
+DELETE FROM shelf_floor;
+DELETE FROM creator;
+DELETE FROM material;
+DELETE FROM publisher;
+DELETE FROM address;
+DELETE FROM membership;
+
+ALTER TABLE address AUTO_INCREMENT = 75001;
+ALTER TABLE patron AUTO_INCREMENT = 1;
+ALTER TABLE loan AUTO_INCREMENT = 1;
+
+DROP TABLE IF EXISTS seq;
 CREATE TABLE seq (n INT NOT NULL PRIMARY KEY) ENGINE = InnoDB;
 INSERT INTO seq (n)
 WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 500000)
@@ -2085,7 +2115,7 @@ INSERT INTO shelf
 INSERT INTO material  
 	SELECT n AS catalog_id,
 	CONCAT(CAST(n AS CHAR), ' TITLE') AS title,
-	(1901 + FLOOR(RAND() * 125)) AS publish_yr,
+	(1901 + MOD(CRC32(CONCAT(@load_seed, 'year', n)), 125)) AS publish_yr,
 	CASE
 		WHEN n % 100 = 0 THEN 'Spanish'
 		WHEN n % 500 = 0 THEN 'Vietnamese'
@@ -2113,7 +2143,6 @@ INSERT INTO material
 		ELSE FALSE
 	END AS physical, 
 	(CRC32(CONCAT('t', n)) % 500 + 1) AS pub_id FROM seq WHERE n < 50001;
-TRUNCATE TABLE book;
 INSERT INTO book 
     SELECT n AS catalog_id,
     n AS isbn,
@@ -2123,7 +2152,6 @@ INSERT INTO book
         ELSE FALSE
     END AS hardcover FROM seq WHERE n < 20001;
 
-TRUNCATE TABLE dvd; 
 INSERT INTO dvd 
     SELECT n + 20000 AS catalog_id,
     CRC32(CONCAT('t', n)) % 190 AS runtime,
@@ -2141,13 +2169,11 @@ INSERT INTO dvd
         ELSE 'GER'
     END AS region_code FROM seq WHERE n < 7001;
 
-TRUNCATE TABLE cd;
 INSERT INTO CD 
     SELECT n + 27000 AS catalog_id,
     CRC32(CONCAT('t', n)) % 15 AS track_count,
     CRC32(CONCAT('t', n)) % 70 AS duration FROM seq WHERE n < 3001;
 
-TRUNCATE TABLE ebook;
 INSERT INTO ebook
     SELECT n + 30000 AS catalog_id,
     CASE
@@ -2158,42 +2184,57 @@ INSERT INTO ebook
     CRC32(CONCAT('t', n)) % 50 AS size,
     CRC32(CONCAT('t', n)) % 11 + 1 AS licenses FROM seq WHERE n < 15001;
 
-TRUNCATE TABLE stream_title;
 INSERT INTO stream_title
     SELECT n + 45000 AS catalog_id,
     'dummy.url' AS access_url,
     DATE_ADD('2026-01-01', INTERVAL CRC32(CONCAT('b', n)) % 8673 DAY)   AS expiration_date, 
     CRC32(CONCAT('t', n)) % 50 + 1 AS conc_streams FROM seq WHERE n < 5001;
 
-INSERT INTO copy 
-    SELECT (CRC32(CONCAT('t', n)) % 30000 + 1) AS catalog_id,
-    NULL AS copy_no,
-    CASE 
-		 WHEN CRC32(CONCAT('t', n)) % 100 < 70 THEN 'Available'
-            WHEN CRC32(CONCAT('t', n)) % 100 < 90 THEN 'Checked Out'
-            WHEN CRC32(CONCAT('t', n)) % 100 < 96 THEN 'Lost'
-            ELSE 'Damaged'
-	END AS status,
-        2000 + CRC32(CONCAT('t', n)) % 26 AS acquired,
-     CASE 
-		    WHEN CRC32(CONCAT('a', n)) % 100 < 70 THEN 'Good'
-            WHEN CRC32(CONCAT('a', n)) % 100 < 95 THEN 'Worn'
-            ELSE 'Damaged'
-	    END AS cond,
-		CASE
-			WHEN CRC32(CONCAT('t', n)) % 100 < 10 THEN CRC32(CONCAT('t', n)) % 50 + 1
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 20 THEN CRC32(CONCAT('t', n)) % 50 + 51
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 30 THEN CRC32(CONCAT('t', n)) % 50 + 101
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 36 THEN CRC32(CONCAT('t', n)) % 30 + 151
-			WHEN CRC32(CONCAT('t', n)) % 100 < 42 THEN CRC32(CONCAT('t', n)) % 30 + 181
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 48 THEN CRC32(CONCAT('t', n)) % 30 + 211
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 54 THEN CRC32(CONCAT('t', n)) % 30 + 241
-			WHEN CRC32(CONCAT('t', n)) % 100 < 60 THEN CRC32(CONCAT('t', n)) % 30 + 271
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 66 THEN CRC32(CONCAT('t', n)) % 30 + 301
-        	WHEN CRC32(CONCAT('t', n)) % 100 < 70 THEN CRC32(CONCAT('t', n)) % 30 + 321
-			WHEN CRC32(CONCAT('t', n)) % 100 < 74 THEN CRC32(CONCAT('t', n)) % 30 + 341
-			ELSE CRC32(CONCAT('t', n)) % 130 + 371
-		END AS shelf_id FROM seq WHERE n < 100001;
+INSERT INTO copy (catalog_id, copy_no, status, acquired, cond, shelf_id)
+SELECT copy_source.catalog_id,
+       ROW_NUMBER() OVER (
+           PARTITION BY copy_source.catalog_id
+           ORDER BY copy_source.n
+       ) AS copy_no,
+       copy_source.status,
+       copy_source.acquired,
+       copy_source.cond,
+       copy_source.shelf_id
+FROM (
+    SELECT n,
+           CASE
+               WHEN n <= 30000 THEN n
+               ELSE CRC32(CONCAT('t', n)) % 30000 + 1
+           END AS catalog_id,
+           CASE
+               WHEN CRC32(CONCAT('t', n)) % 100 < 70 THEN 'Available'
+               WHEN CRC32(CONCAT('t', n)) % 100 < 90 THEN 'Checked Out'
+               WHEN CRC32(CONCAT('t', n)) % 100 < 96 THEN 'Lost'
+               ELSE 'Damaged'
+           END AS status,
+           2000 + CRC32(CONCAT('t', n)) % 26 AS acquired,
+           CASE
+               WHEN CRC32(CONCAT('a', n)) % 100 < 70 THEN 'Good'
+               WHEN CRC32(CONCAT('a', n)) % 100 < 95 THEN 'Worn'
+               ELSE 'Damaged'
+           END AS cond,
+           CASE
+               WHEN CRC32(CONCAT('t', n)) % 100 < 10 THEN CRC32(CONCAT('t', n)) % 50 + 1
+               WHEN CRC32(CONCAT('t', n)) % 100 < 20 THEN CRC32(CONCAT('t', n)) % 50 + 51
+               WHEN CRC32(CONCAT('t', n)) % 100 < 30 THEN CRC32(CONCAT('t', n)) % 50 + 101
+               WHEN CRC32(CONCAT('t', n)) % 100 < 36 THEN CRC32(CONCAT('t', n)) % 30 + 151
+               WHEN CRC32(CONCAT('t', n)) % 100 < 42 THEN CRC32(CONCAT('t', n)) % 30 + 181
+               WHEN CRC32(CONCAT('t', n)) % 100 < 48 THEN CRC32(CONCAT('t', n)) % 30 + 211
+               WHEN CRC32(CONCAT('t', n)) % 100 < 54 THEN CRC32(CONCAT('t', n)) % 30 + 241
+               WHEN CRC32(CONCAT('t', n)) % 100 < 60 THEN CRC32(CONCAT('t', n)) % 30 + 271
+               WHEN CRC32(CONCAT('t', n)) % 100 < 66 THEN CRC32(CONCAT('t', n)) % 30 + 301
+               WHEN CRC32(CONCAT('t', n)) % 100 < 70 THEN CRC32(CONCAT('t', n)) % 30 + 321
+               WHEN CRC32(CONCAT('t', n)) % 100 < 74 THEN CRC32(CONCAT('t', n)) % 30 + 341
+               ELSE CRC32(CONCAT('t', n)) % 130 + 371
+           END AS shelf_id
+    FROM seq
+    WHERE n < 100001
+) AS copy_source;
 
 INSERT INTO loan 
     SELECT n AS loan_id,

@@ -195,9 +195,10 @@ CREATE TABLE shelf (
 ) ENGINE = InnoDB;
 -- Restrict, since we shouldn't have any shelves without sections.
 
+-- copy_no is numbered per catalog item by the data loader.
 CREATE TABLE copy(
     catalog_id      INT(8)             NOT NULL,
-    copy_no         INT    NOT NULL AUTO_INCREMENT,
+    copy_no         INT             NOT NULL,
     status          CHAR(20)        NOT NULL,
     acquired        YEAR            NOT NULL,
     cond            CHAR(20)        NOT NULL,
