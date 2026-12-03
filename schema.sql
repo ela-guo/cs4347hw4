@@ -156,10 +156,7 @@ CREATE TRIGGER return_date_loan BEFORE UPDATE ON loan
         END IF;
         -- if the return date is AFTER the due date, then calculate some fines.
         IF(NEW.return_date > OLD.due_date AND NEW.return_date IS NOT NULL) IS TRUE THEN 
-            -- UPDATE copy SET copy.status = 'Available' WHERE copy.catalog_id = OLD.catalog_id AND copy.copy_no = OLD.catalog_id;
             SET NEW.fines = CEIL(TIMESTAMPDIFF(DAY, OLD.due_date, NEW.return_date))*(SELECT fine_rate FROM membership JOIN patron ON patron.member_type = membership.member_type WHERE patron.card_no = 1); 
-        -- ELSEIF(NEW.return_date IS NOT NULL) IS TRUE THEN 
-            -- UPDATE copy SET copy.status = 'Available' WHERE copy.catalog_id = OLD.catalog_id AND copy.copy_no = OLD.catalog_id;
         END IF;
     END;
 
@@ -170,7 +167,6 @@ DELIMITER $$
 CREATE TRIGGER due_date BEFORE INSERT ON loan
     FOR EACH ROW
     BEGIN
-       -- UPDATE copy SET copy.status = 'Checked Out' WHERE copy.catalog_id = NEW.catalog_id AND copy.copy_no = NEW.catalog_id;
         IF ((SELECT member_type FROM patron WHERE patron.card_no = NEW.card_no) = 'Standard') IS TRUE THEN
             SET NEW.due_date = DATE_ADD(NEW.checkout_date, INTERVAL (SELECT loan_period FROM membership WHERE member_type = 'Standard') DAY);
         ELSEIF ((SELECT member_type FROM patron WHERE patron.card_no = NEW.card_no) = 'Student') IS TRUE THEN 
@@ -183,10 +179,6 @@ CREATE TRIGGER due_date BEFORE INSERT ON loan
         END IF;
     END;
 DELIMITER ;
-
-
--- trigger that changes status of a copy to available when it's returned
-
 
 CREATE TABLE shelf_floor (
     section         CHAR(50)        NOT NULL,
