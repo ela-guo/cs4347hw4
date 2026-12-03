@@ -2235,6 +2235,18 @@ INSERT INTO access
         ELSE 'Download'
     END AS status FROM seq WHERE n < 100001;
 
+INSERT INTO created_by 
+    SELECT CRC32(CONCAT('z', n)) % 15000+1 AS creator_id,
+    n AS catalog_id,
+    CASE
+        WHEN n < 20001   THEN 'Author'
+        WHEN n < 27001      THEN 'Director'
+        WHEN n < 30001 THEN 'Songwriter'
+        WHEN n < 45001 THEN 'Author'
+        WHEn n < 50001 THEN 'Director'
+        ELSE 'GER' 
+    END AS role FROM seq WHERE n < 50001;
+
 SELECT (SELECT COUNT(*) FROM patron) 		AS patrons,
        (SELECT COUNT(*) FROM material)   	AS materials,
        (SELECT COUNT(*) FROM creator)    	AS creators,
