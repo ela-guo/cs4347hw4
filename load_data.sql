@@ -2207,10 +2207,9 @@ FROM (
                ELSE CRC32(CONCAT('t', n)) % 30000 + 1
            END AS catalog_id,
            CASE
-               WHEN CRC32(CONCAT('t', n)) % 100 < 70 THEN 'Available'
-               WHEN CRC32(CONCAT('t', n)) % 100 < 90 THEN 'Checked Out'
-               WHEN CRC32(CONCAT('t', n)) % 100 < 96 THEN 'Lost'
-               ELSE 'Damaged'
+               WHEN CRC32(CONCAT('t', n)) % 100 < 80 THEN 'Available'
+               WHEN CRC32(CONCAT('t', n)) % 100 < 95 THEN 'Checked Out'
+               ELSE 'Lost'
            END AS status,
            2000 + CRC32(CONCAT('t', n)) % 26 AS acquired,
            CASE
