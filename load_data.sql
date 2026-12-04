@@ -2255,11 +2255,16 @@ INSERT INTO loan
 
 INSERT INTO hold 
     SELECT CRC32(CONCAT('t', n)) % 20000 + 1 AS card_no,
-    CRC32(CONCAT('t', n)) % 30000 + 1 AS catalog_id,
+    CASE
+        WHEN CRC32(CONCAT('h', n)) % 100 < 80
+            THEN CRC32(CONCAT('p', n)) % 100 + 1
+        ELSE
+            CRC32(CONCAT('p', n)) % 30000 + 1
+    END AS catalog_id,
     DATE_ADD('2000-01-01 00:00:00', INTERVAL CEIL(n) HOUR) AS date_placed,
     CASE
-        WHEN CRC32(CONCAT('t', n)) % 100 < 90 THEN 'Fulfilled'
-        WHEN CRC32(CONCAT('t', n)) % 100 < 7 THEN 'Pending'
+        WHEN CRC32(CONCAT('t', n)) % 100 < 85 THEN 'Fulfilled'
+        WHEN CRC32(CONCAT('t', n)) % 100 < 95 THEN 'Pending'
         ELSE 'Cancelled'
     END AS status FROM seq WHERE n < 50001;
 
@@ -2288,15 +2293,43 @@ INSERT INTO created_by
         ELSE 'GER' 
     END AS role FROM seq WHERE n < 50001;
 
-SELECT (SELECT COUNT(*) FROM patron) 		AS patrons,
-       (SELECT COUNT(*) FROM material)   	AS materials,
-       (SELECT COUNT(*) FROM creator)    	AS creators,
-	   (SELECT COUNT(*) FROM publisher)    	AS publishers,
-       (SELECT COUNT(*) FROM copy)   		AS copies,
-	   (SELECT COUNT(*) FROM loan)    		AS loans,
-	   (SELECT COUNT(*) FROM hold)    		AS holds,
-	   (SELECT COUNT(*) FROM access)    	AS accesses,
-	   (SELECT COUNT(*) FROM staff)			AS staff;
+SELECT 'access' AS table_name, COUNT(*) AS row_count FROM access
+UNION ALL SELECT 'address', COUNT(*) FROM address
+UNION ALL SELECT 'book', COUNT(*) FROM book
+UNION ALL SELECT 'cd', COUNT(*) FROM cd
+UNION ALL SELECT 'copy', COUNT(*) FROM `copy`
+UNION ALL SELECT 'created_by', COUNT(*) FROM created_by
+UNION ALL SELECT 'creator', COUNT(*) FROM creator
+UNION ALL SELECT 'dvd', COUNT(*) FROM dvd
+UNION ALL SELECT 'ebook', COUNT(*) FROM ebook
+UNION ALL SELECT 'hold', COUNT(*) FROM hold
+UNION ALL SELECT 'loan', COUNT(*) FROM loan
+UNION ALL SELECT 'material', COUNT(*) FROM material
+UNION ALL SELECT 'membership', COUNT(*) FROM membership
+UNION ALL SELECT 'patron', COUNT(*) FROM patron
+UNION ALL SELECT 'patron_phone', COUNT(*) FROM patron_phone
+UNION ALL SELECT 'publisher', COUNT(*) FROM publisher
+UNION ALL SELECT 'shelf', COUNT(*) FROM shelf
+UNION ALL SELECT 'shelf_floor', COUNT(*) FROM shelf_floor
+UNION ALL SELECT 'staff', COUNT(*) FROM staff
+UNION ALL SELECT 'stream_title', COUNT(*) FROM stream_title
+ORDER BY table_name;
+
+-- "Overdue" below means an open loan (return_date IS NULL) whose due_date
+-- is earlier than the current timestamp. The generated data has about 5%
+-- open loans, and those open loans are overdue under this interpretation.
+SELECT
+    COUNT(*) AS total_loans,
+    SUM(return_date IS NOT NULL) AS returned_loans,
+    SUM(return_date IS NULL) AS open_loans,
+    SUM(return_date IS NULL AND due_date < CURRENT_TIMESTAMP) AS overdue_open_loans,
+    SUM(return_date IS NOT NULL AND return_date > due_date) AS returned_late
+FROM loan;
+
+SELECT status, COUNT(*) AS hold_count
+FROM hold
+GROUP BY status
+ORDER BY status;
 
 
 -- SELECT * FROM patron;
