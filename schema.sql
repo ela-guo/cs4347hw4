@@ -132,7 +132,7 @@ CREATE TABLE stream_title(
 CREATE TABLE loan (
     loan_id         INT(20)     AUTO_INCREMENT      NOT NULL,
     checkout_date   DATETIME    NOT NULL,
-    due_date        DATETIME,
+    due_date        DATETIME    NOT NULL,
     return_date     DATETIME DEFAULT NULL,
     fines           FLOAT,
     copy_no         INT         NOT NULL,
@@ -151,12 +151,36 @@ DELIMITER $$
 CREATE TRIGGER return_date_loan BEFORE UPDATE ON loan
     FOR EACH ROW
     BEGIN
-        IF (NEW.return_date < OLD.checkout_date AND NEW.return_date IS NOT NULL) IS TRUE THEN
+        DECLARE patron_loan_period INT;
+
+        IF NEW.card_no IS NOT NULL THEN
+            SELECT m.loan_period
+            INTO patron_loan_period
+            FROM patron p
+            JOIN membership m ON m.member_type = p.member_type
+            WHERE p.card_no = NEW.card_no;
+
+            SET NEW.due_date = DATE_ADD(
+                NEW.checkout_date,
+                INTERVAL patron_loan_period DAY
+            );
+        END IF;
+
+        IF NEW.return_date IS NOT NULL AND NEW.return_date < NEW.checkout_date THEN
             SIGNAL sqlstate '45001' set message_text = 'Return date cannot be before checkout!';
         END IF;
-        -- if the return date is AFTER the due date, then calculate some fines.
-        IF(NEW.return_date > OLD.due_date AND NEW.return_date IS NOT NULL) IS TRUE THEN 
-            SET NEW.fines = CEIL(TIMESTAMPDIFF(DAY, OLD.due_date, NEW.return_date))*(SELECT fine_rate FROM membership JOIN patron ON patron.member_type = membership.member_type WHERE patron.card_no = 1); 
+        IF NEW.due_date <= NEW.checkout_date THEN
+            SIGNAL sqlstate '45001' set message_text = 'Due date must be after checkout!';
+        END IF;
+
+        IF NEW.return_date IS NOT NULL AND NEW.return_date > NEW.due_date AND NEW.card_no IS NOT NULL THEN
+            SET NEW.fines = CEIL(TIMESTAMPDIFF(DAY, NEW.due_date, NEW.return_date))
+                * (SELECT m.fine_rate
+                   FROM membership m
+                   JOIN patron p ON p.member_type = m.member_type
+                   WHERE p.card_no = NEW.card_no);
+        ELSEIF NEW.return_date IS NOT NULL THEN
+            SET NEW.fines = 0;
         END IF;
     END;
 
@@ -167,15 +191,33 @@ DELIMITER $$
 CREATE TRIGGER due_date BEFORE INSERT ON loan
     FOR EACH ROW
     BEGIN
-        IF ((SELECT member_type FROM patron WHERE patron.card_no = NEW.card_no) = 'Standard') IS TRUE THEN
-            SET NEW.due_date = DATE_ADD(NEW.checkout_date, INTERVAL (SELECT loan_period FROM membership WHERE member_type = 'Standard') DAY);
-        ELSEIF ((SELECT member_type FROM patron WHERE patron.card_no = NEW.card_no) = 'Student') IS TRUE THEN 
-            SET NEW.due_date = DATE_ADD(NEW.checkout_date, INTERVAL (SELECT loan_period FROM membership WHERE member_type = 'Standard') DAY);
-        ELSEIF ((SELECT member_type FROM patron WHERE patron.card_no = NEW.card_no) = 'Premium') IS TRUE THEN 
-            SET NEW.due_date = DATE_ADD(NEW.checkout_date, INTERVAL (SELECT loan_period FROM membership WHERE member_type = 'Standard') DAY);
+        DECLARE patron_loan_period INT;
+        DECLARE patron_fine_rate DECIMAL(3,2);
+
+        SELECT m.loan_period, m.fine_rate
+        INTO patron_loan_period, patron_fine_rate
+        FROM patron p
+        JOIN membership m ON m.member_type = p.member_type
+        WHERE p.card_no = NEW.card_no;
+
+        SET NEW.due_date = DATE_ADD(
+            NEW.checkout_date,
+            INTERVAL patron_loan_period DAY
+        );
+
+        IF NEW.due_date <= NEW.checkout_date THEN
+            SIGNAL sqlstate '45001' set message_text = 'Due date must be after checkout!';
         END IF;
-        IF (NEW.return_date > NEW.due_date) IS TRUE THEN 
-            SET NEW.fines = CEIL(TIMESTAMPDIFF(DAY, NEW.due_date, NEW.return_date))*(SELECT fine_rate FROM membership JOIN patron ON patron.member_type = membership.member_type WHERE patron.card_no = 1);
+
+        IF NEW.return_date IS NOT NULL AND NEW.return_date < NEW.checkout_date THEN
+            SIGNAL sqlstate '45001' set message_text = 'Return date cannot be before checkout!';
+        END IF;
+
+        IF NEW.return_date IS NOT NULL AND NEW.return_date > NEW.due_date THEN
+            SET NEW.fines = CEIL(TIMESTAMPDIFF(DAY, NEW.due_date, NEW.return_date))
+                * patron_fine_rate;
+        ELSEIF NEW.return_date IS NOT NULL THEN
+            SET NEW.fines = 0;
         END IF;
     END;
 DELIMITER ;
@@ -278,10 +320,19 @@ DELIMITER ;
 
 -- make sure end of access is after start 
 DELIMITER $$
-CREATE TRIGGER end_date AFTER UPDATE ON access
+CREATE TRIGGER end_date_insert BEFORE INSERT ON access
     FOR EACH ROW
     BEGIN
-        IF (end_date < start_date) IS TRUE THEN
+        IF NEW.end_date IS NOT NULL AND NEW.end_date < NEW.start_date THEN
+            SIGNAL sqlstate '45001' set message_text = 'End date of access cannot be before start!';
+        END IF;
+    END;
+
+DELIMITER $$
+CREATE TRIGGER end_date_update BEFORE UPDATE ON access
+    FOR EACH ROW
+    BEGIN
+        IF NEW.end_date IS NOT NULL AND NEW.end_date < NEW.start_date THEN
             SIGNAL sqlstate '45001' set message_text = 'End date of access cannot be before start!';
         END IF;
     END;
