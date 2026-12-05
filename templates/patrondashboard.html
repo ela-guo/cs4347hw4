@@ -1,118 +1,106 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title> Pinecrest Public Library </title>
-    <link href="../static/styles.css" rel="stylesheet">
-    <script src="http://code.jquery.com/jquery-1.11.0.min.js"></script>
-    <script src="../static/js/dashboard.js"></script>
-    <script src="../static/js/dropdown.js"></script>
-</head>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Pinecrest Public Library</title>
+        <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+    </head>
+    <body>
+        {% include "_session_status.html" %}
 
-<body>
+        <h2>Patron Dashboard</h2>
+        <h3>Fines owed</h3>
+        <p>${{ "%.2f"|format(fines_owed) }}</p>
 
-
-<div id="button4sortfilter">
-    <a href="{{ url_for('dashboardfilter', status=0) }}">
-        <button class="btn active"> Show All Dogs</button>
-    </a>
-
-    <a href="{{ url_for('dashboardfilter', status=1) }}">
-        <button class="btn"> Show Available Dogs for Adoption</button>
-    </a>
-</div>
-
-
-<div class="list-group col-centered col-lg-5 col-md-6 col-sm-8 col-xs-10">
-    <div style="font-size:30px;text-align:center" class="list-group-item active"><strong> Welcome! </strong></div>
-    <div style="padding:0px;text-align:center" class="list-dog">
-        <h2>Your loans</h2>
-
-        <table id="allDog">
-            <tr class="header">
-                <th onclick="sortTable(0)" class="filter">Name</th>
-                <th onclick="sortTable(1)" class="filter">Breed</th>
-                <th onclick="sortTable(2)" class="filter">Sex</th>
-                <th onclick="sortTable(3)" class="filter">Alteration</th>
-                <th onclick="sortTable(4)" class="filter">Age</th>
-                <th onclick="sortTable(5)" class="filter">Surrender Date</th>
-                <th onclick="sortTable(6)" class="filter">Adoptability Status</th>
-            </tr>
-            <!-- information from dog_list:
-            name:                   dog_list[i][0]
-            breed:                  dog_list[i][1]
-            sex:                    dog_list[i][2]
-            alteration:             dog_list[i][3]
-            age:                    dog_list[i][4]
-            adoption_date:          dog_list[i][5]
-            dogID:                  dog_list[i][6]
-            surrender_date:         dog_list[i][7]
-            adoptability_status:    dog_list[i][8]
-            -->
-
-            {% for row in dog_list %}
-                <tr>
-                    <td class="name"><a
-                            href="{{ url_for('dog_details') }}?dog_id={{ row[6] }}">{{ row[0] }}</a></td>
-                    <td class="breed">{{ row[1] }}</td>
-                    <td class="sex">{{ row[2] }}</td>
-                    <td class="alteration">{{ row[3] }}</td>
-                    <td class="age">{{ row[4] }}</td>
-                    <td class="age">{{ row[7] }}</td>
-                    <td class="adoptability">{{ row[8] }}</td>
-                </tr>
-            {% endfor %}
-
-        </table>
-
-        <p style="font-family:verdana; font-size:150%"><strong>We currently have {{ dog_num }} dogs in our shelter
-            now!</strong></p>
-
-        {% if status_flag < 1 %}
-
-            {% if dog_num < 15 %}
-                <p style="font-family:verdana; font-size:150%; color:indianred"><strong>We still have {{ 15-dog_num }}
-                    space(s)!</strong></p>
-            {% endif %}
-
-            {% if dog_num >= 15 %}
-                <p style="font-family:verdana; font-size:150%; color:indianred"><strong>Our shelter is currently full
-                    and
-                    not available to accept new dogs.</strong></p>
-            {% endif %}
-
+        <h3>Current loans</h3>
+        {% if current_loans %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Loan ID</th>
+                        <th>Title</th>
+                        <th>Catalog ID</th>
+                        <th>Checkout date</th>
+                        <th>Due date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in current_loans %}
+                        <tr>
+                            <td>{{ loan.loan_id }}</td>
+                            <td>{{ loan.title or "Material no longer in catalog" }}</td>
+                            <td>{{ loan.catalog_id or "Unavailable" }}</td>
+                            <td>{{ loan.checkout_date.strftime("%Y-%m-%d") }}</td>
+                            <td>{{ loan.due_date.strftime("%Y-%m-%d") }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>You have no current loans.</p>
         {% endif %}
 
-        {% if dog_num < 15 %}
-            <a href="{{ url_for('add_dog') }}">
-                <button class="btn active"> Add Dog</button>
-            </a>
+        <h3>Loan history</h3>
+        {% if loan_history %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Loan ID</th>
+                        <th>Title</th>
+                        <th>Checkout date</th>
+                        <th>Due date</th>
+                        <th>Return date</th>
+                        <th>Fine</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in loan_history %}
+                        <tr>
+                            <td>{{ loan.loan_id }}</td>
+                            <td>{{ loan.title or "Material no longer in catalog" }}</td>
+                            <td>{{ loan.checkout_date.strftime("%Y-%m-%d") }}</td>
+                            <td>{{ loan.due_date.strftime("%Y-%m-%d") }}</td>
+                            <td>{{ loan.return_date.strftime("%Y-%m-%d") }}</td>
+                            <td>${{ "%.2f"|format(loan.fines) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>You have no returned loans in your history.</p>
         {% endif %}
 
-        <a href="{{ url_for('add_adoption_application') }}">
-            <button class="btn active"> Add Adoption Application</button>
-        </a>
-
-        {% if admin_flag > 0 %}
-            <a href="{{ url_for('adoption_application_review', page = 0) }}">
-                <button class="btn active"> Adoption Application Review</button>
-            </a>
+        <h3>Digital access history</h3>
+        {% if digital_access_history %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Catalog ID</th>
+                        <th>Access type</th>
+                        <th>Started</th>
+                        <th>Ends</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for access in digital_access_history %}
+                        <tr>
+                            <td>{{ access.title or "Material no longer in catalog" }}</td>
+                            <td>{{ access.catalog_id }}</td>
+                            <td>{{ access.access_type }}</td>
+                            <td>{{ access.start_date.strftime("%Y-%m-%d") }}</td>
+                            <td>{{ access.end_date.strftime("%Y-%m-%d") if access.end_date else "No scheduled end" }}</td>
+                            <td>{{ access.status }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>You have no digital access history.</p>
         {% endif %}
 
-        {% if admin_flag > 0 %}
-            <div class="dropdown">
-                <button onclick="myFunction()" class="dropbtn active">Reports/Tools</button>
-                <div id="myDropdown" class="dropdown-content">
-                    <a href="{{ url_for('animal_control_report') }}">Animal Control Report</a>
-                    <a href="{{ url_for('monthly_adoption_report') }}">Monthly Adoption Report</a>
-                    <a href="{{ url_for('expense_analysis') }}">Expense Analysis</a>
-                    <a href="{{ url_for('volunteer_lookup') }}">Volunteer Lookup</a>
-                </div>
-            </div>
-        {% endif %}
-    </div>
-</div>
-
-</body>
+        <p><a class="btn active" href="{{ url_for('catalog_search') }}">Search Catalog</a></p>
+    </body>
 </html>

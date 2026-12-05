@@ -42,7 +42,7 @@ CREATE TABLE patron (
 
 CREATE TABLE patron_phone (
    card_no          INT         NOT NULL,
-   phone_no         INT         NOT NULL,
+   phone_no         VARCHAR(15) NOT NULL,
    FOREIGN KEY (card_no) REFERENCES patron(card_no) ON DELETE CASCADE,
    PRIMARY KEY (card_no, phone_no)    
 ) ENGINE = InnoDB;
@@ -52,6 +52,7 @@ CREATE TABLE staff (
     fname           CHAR(30)    NOT NULL,
     lname           CHAR(30)    NOT NULL,
     email           VARCHAR(40)    NOT NULL,
+    password        VARBINARY(60)  NOT NULL,
     phone_no        INT         NOT NULL,
     title           CHAR(30)    NOT NULL,
     hire_date       DATE        NOT NULL,

@@ -2012,7 +2012,7 @@ INSERT INTO patron
       'David','Maria','Wei','Priya','Carlos','Aisha','Kenji','Fatima',
       'Luis','Olga','Ahmed','Grace'), CAST(n AS CHAR), ELT(1 + CRC32(CONCAT('e', n)) % 7, '@gmail.com', '@hotmail.com', '@yahoo.com', '@msn.com',
       '@university.edu', '@govt.gov', '@organization.org')) AS email,
-	  1010		AS password,
+	  CAST('$2b$12$fztcbE7jV7/KjV5tINJr7ewg0glpYE84Jm2mPxrfbOPAPdgssRtdC' AS BINARY) AS password,
     DATE_ADD('2000-01-01', INTERVAL CRC32(CONCAT('b', n)) % 8673 DAY)   AS join_date,
     ELT(1 + CRC32(CONCAT('l', n)) % 25,
       'Smith','Wong','Zelaya','Wallace','Narayan','English','Jabbar','Borg',
@@ -2044,6 +2044,7 @@ INSERT INTO staff
       'David','Maria','Wei','Priya','Carlos','Aisha','Kenji','Fatima',
       'Luis','Olga','Ahmed','Grace'), ELT(1 + CRC32(CONCAT('e', n)) % 7, '@gmail.com', '@hotmail.com', '@yahoo.com', '@msn.com',
       '@university.edu', '@govt.gov', '@organization.org')) AS email,
+      CAST('$2b$12$fztcbE7jV7/KjV5tINJr7ewg0glpYE84Jm2mPxrfbOPAPdgssRtdC' AS BINARY) AS password,
       (123456789) AS phone_no,
       CASE
         WHEN CRC32(CONCAT('t', n)) % 100 < 90 THEN 'Clerk'

@@ -1,6 +1,52 @@
-# cs4347hw4
-I'm running this on flask, check this out to get started: https://flask.palletsprojects.com/en/stable/quickstart/
+# CS 4347 Library Web App
 
-For now, I'm checking the HTML functionality through the quick preview function in VSCode. I've written a couple of the testing functions for Part C, and the data loader and schema are all good to go pretty much. There's a couple things I've left off for now (inserting individual books, dvds, cds etc) but the 50000 materials are there with dummy titles. For the searching, I'm probably gonna add in some 'real' books and use those as the examples. 
-I'm having some trouble actually getting the database and the webpage to interface with the js stuff, and for some reason, mysql won't let me write triggers updating table B when i update table A. let me know if u have any questions about anything I've written here! I'm basing a lot of the webpage related stuff off of this repository: https://github.com/chz816/database-web-application
-it's been super helpful in getting started and for snagging html and js files
+## Requirements
+
+- Python 3.9 or later
+- MySQL 8.0.18 or later
+
+## Install Python dependencies
+
+A virtual environment is recommended, but not required. It keeps this project's packages separate from other Python projects. In VS Code, open **Terminal > New Terminal** at the repository folder. The following commands use PowerShell, the usual Windows default:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+In VS Code, select the `.venv` interpreter with **Python: Select Interpreter**. If you choose not to use a virtual environment, skip the first two commands and install the requirements into the Python environment you intend to run the app with. For Command Prompt, bash, or zsh, use that terminal's equivalent activation and environment-variable syntax.
+
+## Create and load the database
+
+Use a dedicated local MySQL database. **`schema.sql` drops and recreates `library_db`**, so do not run it against a database containing data you need.
+
+1. Connect to MySQL with an account that can create databases and triggers, then execute `schema.sql`.
+2. Select `library_db` and, in the same MySQL session, run:
+
+   ```sql
+   SET SESSION cte_max_recursion_depth = 1000000;
+   ```
+
+3. Execute `load_data.sql` in that session. The loader populates the sample catalog and activity data.
+
+## Configure and run the app
+
+The app reads its MySQL settings from environment variables. Set them in the terminal where Flask will run, using your own local MySQL credentials. For PowerShell:
+
+```powershell
+$env:MYSQL_DATABASE_HOST = "localhost"
+$env:MYSQL_DATABASE_PORT = "3306"
+$env:MYSQL_DATABASE_USER = "your_mysql_user"
+$env:MYSQL_DATABASE_PASSWORD = "your_mysql_password"
+$env:MYSQL_DATABASE_DB = "library_db"
+$env:LIBRARY_APP_SECRET = "a-local-development-secret"
+python -m flask --app test run
+```
+
+Open <http://127.0.0.1:5000/> in your browser. Keep the environment variables set in that terminal while using the app. The MySQL account used by Flask needs access to `library_db`.
+
+## Try the app
+
+- Register a patron account to test patron features.
+- Staff accounts are included in the sample data, but their login credentials are not documented in this repository. Obtain the course/project test credentials before testing staff-only features.

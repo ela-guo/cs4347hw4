@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Overdue Loans - Pinecrest Public Library</title>
+        <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+    </head>
+    <body>
+        {% include "_session_status.html" %}
+
+        <h2>Overdue Loans</h2>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="alert-{{ category }}">{{ message }}</p>
+        {% endfor %}
+
+        <p>{{ total }} overdue loan(s); page {{ page }} of {{ total_pages }}.</p>
+        {% if overdue_loans %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Loan ID</th>
+                        <th>Material</th>
+                        <th>Patron</th>
+                        <th>Card number</th>
+                        <th>E-mail</th>
+                        <th>Phone</th>
+                        <th>Address</th>
+                        <th>Due date</th>
+                        <th>Days overdue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in overdue_loans %}
+                        <tr>
+                            <td>{{ loan.loan_id }}</td>
+                            <td>{{ loan.title }} ({{ loan.catalog_id or "Unavailable" }})</td>
+                            <td>{{ loan.patron_name }}</td>
+                            <td>{{ loan.card_no }}</td>
+                            <td>{{ loan.email }}</td>
+                            <td>{{ loan.phone_numbers or "None listed" }}</td>
+                            <td>{{ loan.street }}, {{ loan.city }}, {{ loan.state }} {{ loan.zip }}</td>
+                            <td>{{ loan.due_date.strftime("%Y-%m-%d") }}</td>
+                            <td>{{ loan.days_overdue }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No overdue loans.</p>
+        {% endif %}
+
+        <nav aria-label="Overdue loan result pages">
+            {% if page > 1 %}
+                <a href="{{ url_for('staff_overdue_loans', page=previous_page) }}">Previous</a>
+            {% endif %}
+            {% if page < total_pages %}
+                <a href="{{ url_for('staff_overdue_loans', page=next_page) }}">Next</a>
+            {% endif %}
+        </nav>
+
+        <p><a href="{{ url_for('staff_dashboard') }}">Back to Staff Dashboard</a></p>
+    </body>
+</html>

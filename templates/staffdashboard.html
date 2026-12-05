@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Pinecrest Public Library</title>
+        <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+    </head>
+    <body>
+        {% include "_session_status.html" %}
+
+        <h2>Staff Dashboard</h2>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="alert-{{ category }}">{{ message }}</p>
+        {% endfor %}
+
+        <h3>Check Out a Copy</h3>
+        <form method="post" action="{{ url_for('staff_checkout') }}">
+            <div class="container">
+                <label for="card_no">Patron card number</label>
+                <input type="number" name="card_no" id="card_no" min="1" required>
+
+                <label for="catalog_id">Catalog ID</label>
+                <input type="number" name="catalog_id" id="catalog_id" min="1" required>
+
+                <label for="copy_no">Copy number</label>
+                <input type="number" name="copy_no" id="copy_no" min="1" required>
+
+                <button class="btn active" type="submit">Check out</button>
+            </div>
+        </form>
+
+        <h3>Return a Loan</h3>
+        <form method="post" action="{{ url_for('staff_return') }}">
+            <div class="container">
+                <label for="loan_id">Loan ID</label>
+                <input type="number" name="loan_id" id="loan_id" min="1" required>
+                <button class="btn active" type="submit">Return</button>
+            </div>
+        </form>
+
+        <h3>Overdue Loans</h3>
+        <p><a class="btn active" href="{{ url_for('staff_overdue_loans') }}">View overdue loans</a></p>
+
+        <h3>Loans by Membership Type</h3>
+        <form method="get" action="{{ url_for('staff_dashboard') }}">
+            <div class="container">
+                <label for="genre">Genre</label>
+                <select name="genre" id="genre" required>
+                    <option value="">Choose a genre</option>
+                    {% for genre in genres %}
+                        <option value="{{ genre }}" {% if selected_genre == genre %}selected{% endif %}>{{ genre }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn active" type="submit">Run genre report</button>
+            </div>
+        </form>
+        {% if genre_loans is not none %}
+            {% if genre_loans %}
+                <table>
+                    <thead>
+                        <tr><th>Membership type</th><th>Loans</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in genre_loans %}
+                            <tr><td>{{ row.member_type }}</td><td>{{ row.loan_count }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No membership types are configured.</p>
+            {% endif %}
+        {% endif %}
+
+        <h3>Most-Borrowed Titles</h3>
+        <form method="get" action="{{ url_for('staff_dashboard') }}">
+            <div class="container">
+                <label for="month">Month</label>
+                <select name="month" id="month" required>
+                    {% for month_number, month_name in months %}
+                        <option value="{{ month_number }}" {% if selected_month == month_number %}selected{% endif %}>{{ month_name }}</option>
+                    {% endfor %}
+                </select>
+
+                <label for="year">Year</label>
+                <select name="year" id="year" required>
+                    {% for year in report_years %}
+                        <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn active" type="submit">Run monthly report</button>
+            </div>
+        </form>
+        {% if top_titles %}
+            <table>
+                <thead>
+                    <tr><th>Rank</th><th>Title</th><th>Catalog ID</th><th>Loans</th></tr>
+                </thead>
+                <tbody>
+                    {% for title in top_titles %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ title.title }}</td>
+                            <td>{{ title.catalog_id }}</td>
+                            <td>{{ title.loan_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No loans were recorded for this month.</p>
+        {% endif %}
+
+    </body>
+</html>

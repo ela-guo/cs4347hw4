@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Catalog Search - Pinecrest Public Library</title>
+        <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+    </head>
+    <body>
+        {% include "_session_status.html" %}
+
+        <h2>Catalog Search</h2>
+        <form method="get" action="{{ url_for('catalog_search') }}">
+            <div class="container">
+                <label for="keyword">Title keyword</label>
+                <input type="text" name="keyword" id="keyword" value="{{ filters.keyword }}">
+
+                <label for="creator">Creator name</label>
+                <input type="text" name="creator" id="creator" value="{{ filters.creator }}">
+
+                <label for="genre">Genre</label>
+                <select name="genre" id="genre">
+                    <option value="">All genres</option>
+                    {% for genre in genres %}
+                        <option value="{{ genre }}" {% if filters.genre == genre %}selected{% endif %}>{{ genre }}</option>
+                    {% endfor %}
+                </select>
+
+                <label for="language">Language</label>
+                <select name="language" id="language">
+                    <option value="">All languages</option>
+                    {% for language in languages %}
+                        <option value="{{ language }}" {% if filters.language == language %}selected{% endif %}>{{ language }}</option>
+                    {% endfor %}
+                </select>
+
+                <label for="year_from">Publication year from</label>
+                <input type="number" name="year_from" id="year_from" value="{{ request.args.get('year_from', '') }}">
+
+                <label for="year_to">Publication year to</label>
+                <input type="number" name="year_to" id="year_to" value="{{ request.args.get('year_to', '') }}">
+
+                <label for="material_type">Material type</label>
+                <select name="material_type" id="material_type">
+                    <option value="">All types</option>
+                    {% for material_type in material_types %}
+                        <option value="{{ material_type }}" {% if filters.material_type == material_type %}selected{% endif %}>{{ material_type }}</option>
+                    {% endfor %}
+                </select>
+
+                <label for="isbn">ISBN (exact)</label>
+                <input type="text" name="isbn" id="isbn" value="{{ request.args.get('isbn', '') }}">
+
+                <label>
+                    <input type="checkbox" name="available" value="1" {% if filters.available %}checked{% endif %}>
+                    Available now
+                </label>
+
+                <label for="sort_by">Sort results by</label>
+                <select name="sort_by" id="sort_by">
+                    <option value="title" {% if filters.sort_by == 'title' %}selected{% endif %}>Title</option>
+                    <option value="year" {% if filters.sort_by == 'year' %}selected{% endif %}>Publication year</option>
+                </select>
+
+                <button class="btn active" type="submit">Search</button>
+            </div>
+        </form>
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="alert-error">{{ message }}</p>
+        {% endfor %}
+
+        <p>{{ total }} result(s); page {{ page }} of {{ total_pages }}.</p>
+        {% if results %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Creator(s)</th>
+                        <th>Year</th>
+                        <th>Genre</th>
+                        <th>Language</th>
+                        <th>Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in results %}
+                        <tr>
+                            <td><a href="{{ url_for('material_detail', catalog_id=item.catalog_id) }}">{{ item.title }}</a></td>
+                            <td>{{ item.creators or "Unknown" }}</td>
+                            <td>{{ item.publish_yr }}</td>
+                            <td>{{ item.genre }}</td>
+                            <td>{{ item.lang }}</td>
+                            <td>{{ item.material_type }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No catalog items matched those filters.</p>
+        {% endif %}
+
+        <nav aria-label="Catalog result pages">
+            {% if page > 1 %}
+                <a href="{{ url_for('catalog_search', **previous_args) }}">Previous</a>
+            {% endif %}
+            {% if page < total_pages %}
+                <a href="{{ url_for('catalog_search', **next_args) }}">Next</a>
+            {% endif %}
+        </nav>
+
+        <p><a href="{{ url_for('homepage') }}">Back to Home</a></p>
+    </body>
+</html>

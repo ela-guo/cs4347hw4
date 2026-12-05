@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ material.title }} - Pinecrest Public Library</title>
+        <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+    </head>
+    <body>
+        {% include "_session_status.html" %}
+
+        <h2>{{ material.title }}</h2>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="alert-{{ category }}">{{ message }}</p>
+        {% endfor %}
+
+        <dl>
+            <dt>Catalog ID</dt>
+            <dd>{{ material.catalog_id }}</dd>
+            <dt>Material type</dt>
+            <dd>{{ material.material_type }}</dd>
+            <dt>Publication year</dt>
+            <dd>{{ material.publish_yr }}</dd>
+            <dt>Genre</dt>
+            <dd>{{ material.genre }}</dd>
+            <dt>Language</dt>
+            <dd>{{ material.lang }}</dd>
+            <dt>Publisher</dt>
+            <dd>{{ material.publisher }}</dd>
+            {% if material.isbn is not none %}
+                <dt>ISBN</dt>
+                <dd>{{ material.isbn }}</dd>
+            {% endif %}
+            {% if material.runtime is not none %}
+                <dt>Runtime</dt>
+                <dd>{{ material.runtime }} minutes</dd>
+                <dt>Rating</dt>
+                <dd>{{ material.rating }}</dd>
+            {% endif %}
+            {% if material.track_count is not none %}
+                <dt>Track count</dt>
+                <dd>{{ material.track_count }}</dd>
+            {% endif %}
+            {% if material.ebook_format %}
+                <dt>E-book format</dt>
+                <dd>{{ material.ebook_format }}</dd>
+                <dt>Free licenses</dt>
+                <dd>{{ material.free_licenses }}</dd>
+            {% endif %}
+            {% if material.conc_streams is not none %}
+                <dt>Free streams</dt>
+                <dd>{{ material.free_streams }}</dd>
+                <dt>Access expires</dt>
+                <dd>{{ material.expiration_date }}</dd>
+            {% endif %}
+        </dl>
+
+        <h3>Creators</h3>
+        {% if creators %}
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Role</th></tr>
+                </thead>
+                <tbody>
+                    {% for creator in creators %}
+                        <tr><td>{{ creator.name }}</td><td>{{ creator.role }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No creator information is available.</p>
+        {% endif %}
+
+        {% if material.physical %}
+            <h3>Copies</h3>
+            {% if copies %}
+                <table>
+                    <thead>
+                        <tr><th>Copy</th><th>Status</th><th>Shelf location</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for copy in copies %}
+                            <tr>
+                                <td>{{ copy.copy_no }}</td>
+                                <td>{{ copy.status }}</td>
+                                <td>
+                                    {{ copy.loc_desc or "No location description" }},
+                                    {{ copy.section }}, Floor {{ copy.floor }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No copies are currently listed.</p>
+            {% endif %}
+        {% endif %}
+
+        {% if session.get("role") == "patron" %}
+            <h3>Patron actions</h3>
+            {% if pending_hold %}
+                <p>Pending hold placed {{ pending_hold.date_placed }}.</p>
+                <form method="post" action="{{ url_for('patron_cancel_hold') }}">
+                    <input type="hidden" name="catalog_id" value="{{ material.catalog_id }}">
+                    <button class="btn active" type="submit">Cancel hold</button>
+                </form>
+            {% else %}
+                <form method="post" action="{{ url_for('patron_place_hold') }}">
+                    <input type="hidden" name="catalog_id" value="{{ material.catalog_id }}">
+                    <button class="btn active" type="submit">Place hold</button>
+                </form>
+            {% endif %}
+
+            {% if material.material_type == "E-book" or material.material_type == "Streaming" %}
+                {% if active_access %}
+                    {% if active_access.end_date %}
+                        <p>You have {{ active_access.access_type }} access until {{ active_access.end_date }}.</p>
+                    {% else %}
+                        <p>You have active {{ active_access.access_type }} access with no scheduled end date.</p>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('patron_cancel_digital_access') }}">
+                        <input type="hidden" name="catalog_id" value="{{ material.catalog_id }}">
+                        <button class="btn active" type="submit">Cancel access now</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{{ url_for('patron_start_digital_access') }}">
+                        <input type="hidden" name="catalog_id" value="{{ material.catalog_id }}">
+                        {% if material.material_type == "E-book" %}
+                            <button class="btn active" type="submit">Borrow e-book</button>
+                        {% else %}
+                            <button class="btn active" type="submit">Start stream</button>
+                        {% endif %}
+                    </form>
+                    <p>Access ends after your membership loan period.</p>
+                {% endif %}
+            {% endif %}
+        {% else %}
+            <p><a href="{{ url_for('patron_login', next=url_for('material_detail', catalog_id=material.catalog_id)) }}">Log in as a patron to place holds or borrow digital media.</a></p>
+        {% endif %}
+
+        <p><a href="{{ url_for('catalog_search') }}">Back to catalog search</a></p>
+        <p><a href="{{ url_for('homepage') }}">Back to Home</a></p>
+    </body>
+</html>

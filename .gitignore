@@ -1,0 +1,12 @@
+# Local Python environments and credentials
+.venv/
+venv/
+.env
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Machine-specific handoff, source assignment PDF, and test-database copies
+/local_only/

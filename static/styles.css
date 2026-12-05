@@ -10,17 +10,31 @@ body {
     padding-bottom: 5px;
 }
 
+.session-status {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    min-height: 24px;
+    margin-bottom: 12px;
+    text-align: right;
+}
+
 form {
     border-radius: 25px;
     border: 3px solid #bac8b1;
 }
 
-input[type=text], input[type=password] {
+label {
+    display: block;
+}
+
+input[type=text], input[type=email], input[type=password], input[type=number], select {
     border-radius: 25px;
     width: 100%;
     padding: 12px 20px;
     margin: 8px 0;
-    display: inline-block;
+    display: block;
     border: 0px solid #ccc;
     box-sizing: border-box;
 }
@@ -60,6 +74,12 @@ span.psw {
     color: #e6e6e6;
 }
 
+.alert-success {
+    padding: 8px;
+    background-color: #7b9669;
+    color: #e6e6e6;
+}
+
 /* Style the buttons */
 .btn {
     border: none;
@@ -79,6 +99,17 @@ span.psw {
     border-radius: 25px;
     background-color: #7b9669;
     color: white;
+}
+
+.home-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.home-actions .btn {
+    display: inline-block;
 }
 
 table {

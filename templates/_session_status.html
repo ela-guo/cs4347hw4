@@ -1,0 +1,11 @@
+<div class="session-status" aria-live="polite">
+    {% if session.get("role") == "patron" %}
+        <span>Logged in as patron (card #{{ session.card_no }})</span>
+        <a href="{{ url_for('logout') }}">Log out</a>
+    {% elif session.get("role") == "staff" %}
+        <span>Logged in as staff (employee #{{ session.emp_id }})</span>
+        <a href="{{ url_for('logout') }}">Log out</a>
+    {% else %}
+        <span>Not logged in</span>
+    {% endif %}
+</div>

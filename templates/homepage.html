@@ -6,24 +6,35 @@
         <title> Pinecrest Public Library </title>
         <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;700&display=swap" rel="stylesheet">
         <link href="../static/styles.css" rel="stylesheet">
-        <script src="http://code.jquery.com/jquery-1.11.0.min.js"></script>
-        <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.11.1/jquery.min.js"></script>
     </head>
 
     <body>
+        {% include "_session_status.html" %}
         
         <h2>Welcome to Pinecrest Public Library!</h2>
 
-        <div id="patronlogin">
-            <a href="patronlogin.html">
-                <button class="btn active"> Patron Login</button>
-            </a>
-        </div>
+        <div class="home-actions">
+            <div id="catalogsearch">
+                <a class="btn active" href="{{ url_for('catalog_search') }}">Search Catalog</a>
+            </div>
 
-        <div id="stafflogin">
-            <a href="stafflogin.html">
-                <button class="btn active"> Staff Login</button>
-            </a>
+            {% if session.get("role") == "patron" %}
+                <div id="patrondashboard">
+                    <a class="btn active" href="{{ url_for('patron_dashboard') }}">Patron Dashboard</a>
+                </div>
+            {% endif %}
+
+            <div id="patronlogin">
+                <a class="btn active" href="{{ url_for('patron_login') }}">Patron Login</a>
+            </div>
+
+            <div id="patronregistration">
+                <a class="btn active" href="{{ url_for('patron_registration') }}">Patron Registration</a>
+            </div>
+
+            <div id="stafflogin">
+                <a class="btn active" href="{{ url_for('staff_login') }}">Staff Login</a>
+            </div>
         </div>
     </body>
 </html>
