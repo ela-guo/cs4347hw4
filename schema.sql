@@ -146,12 +146,12 @@ CREATE TABLE loan (
                            NULL)
                     ) STORED,
     PRIMARY KEY (loan_id),
-    FOREIGN KEY (catalog_id) REFERENCES material(catalog_id) ON DELETE SET NULL,
+    FOREIGN KEY (catalog_id) REFERENCES material(catalog_id) ON DELETE RESTRICT,
     FOREIGN KEY (card_no) REFERENCES patron(card_no) ON DELETE SET NULL,
     FOREIGN KEY (emp_id) REFERENCES staff(emp_id) ON DELETE SET NULL,
     UNIQUE KEY uq_one_open_loan (open_copy)
 ) ENGINE = InnoDB;
--- catalog id is set to null, since we want to keep record that the transaction occurred. same for removal of any others 
+-- Keep referenced materials while loan history exists; patron and staff references may still be cleared.
 
 -- ensure return date is after checkout
 DELIMITER $$

@@ -2236,22 +2236,48 @@ FROM (
     WHERE n < 100001
 ) AS copy_source;
 
-INSERT INTO loan 
-    SELECT n AS loan_id,
-    DATE_ADD('2000-01-01 00:00:00', INTERVAL CEIL(n / 3) HOUR) AS checkout_date,
+INSERT INTO loan
+    (loan_id, checkout_date, due_date, return_date, fines, copy_no, catalog_id, card_no, emp_id)
+SELECT
+    loan_source.n AS loan_id,
+    DATE_ADD('2000-01-01 00:00:00', INTERVAL CEIL(loan_source.n / 3) HOUR) AS checkout_date,
     NULL AS due_date,
     CASE
-        WHEN CRC32(CONCAT('t', n)) % 100 < 95 THEN DATE_ADD(DATE_ADD('2000-01-01 00:00:00', INTERVAL CEIL(n / 3) HOUR), INTERVAL FLOOR(((CRC32(CONCAT('t', n)) % 34))) DAY)
-            ELSE NULL
-        END as return_date,
-     NULL AS fines,
-        1 as copy_no,
-        CASE
-        	WHEN CRC32(CONCAT('t',n)) % 100 < 80 THEN CRC32(CONCAT('t', n)) % 100 + 1
-			ELSE CRC32(CONCAT('t',n)) %30000+1
-		END AS catalog_id,
-        CRC32(CONCAT('a', n)) % 20000 + 1 AS card_no,
-        CRC32(CONCAT('a', n)) % 100 + 1 AS emp_id FROM seq WHERE n < 500001;
+        WHEN loan_source.is_open_candidate = 1 AND loan_source.open_copy_rank = 1 THEN NULL
+        ELSE DATE_ADD(
+            DATE_ADD('2000-01-01 00:00:00', INTERVAL CEIL(loan_source.n / 3) HOUR),
+            INTERVAL FLOOR(CRC32(CONCAT('t', loan_source.n)) % 34) DAY
+        )
+    END AS return_date,
+    NULL AS fines,
+    1 AS copy_no,
+    loan_source.catalog_id,
+    CRC32(CONCAT('a', loan_source.n)) % 20000 + 1 AS card_no,
+    CRC32(CONCAT('a', loan_source.n)) % 100 + 1 AS emp_id
+FROM (
+    SELECT
+        candidates.n,
+        candidates.catalog_id,
+        candidates.is_open_candidate,
+        ROW_NUMBER() OVER (
+            PARTITION BY candidates.catalog_id, candidates.is_open_candidate
+            ORDER BY candidates.n
+        ) AS open_copy_rank
+    FROM (
+        SELECT
+            n,
+            CASE
+                WHEN CRC32(CONCAT('t', n)) % 100 < 80 THEN CRC32(CONCAT('t', n)) % 100 + 1
+                ELSE CRC32(CONCAT('t', n)) % 30000 + 1
+            END AS catalog_id,
+            CASE
+                WHEN CRC32(CONCAT('t', n)) % 100 < 95 THEN 0
+                ELSE 1
+            END AS is_open_candidate
+        FROM seq
+        WHERE n < 500001
+    ) AS candidates
+) AS loan_source;
 
 INSERT INTO hold 
     SELECT CRC32(CONCAT('t', n)) % 20000 + 1 AS card_no,
