@@ -48,5 +48,18 @@ Open <http://127.0.0.1:5000/> in your browser. Keep the environment variables se
 
 ## Try the app
 
-- Register a patron account to test patron features.
-- Staff accounts are included in the sample data, but their login credentials are not documented in this repository. Obtain the course/project test credentials before testing staff-only features.
+### Register and log in as a patron
+
+1. Open <http://127.0.0.1:5000/> and choose **Register**, or go directly to <http://127.0.0.1:5000/patronregistration.html>.
+2. Complete the form. Email must be unique; enter the phone number using digits only, without dashes; choose Standard, Premium, or Student membership.
+3. After successful registration, the app signs you in and opens your patron dashboard. To sign in later, open <http://127.0.0.1:5000/patronlogin.html> and use the same email and password.
+
+### Log in for staff features
+
+Open <http://127.0.0.1:5000/stafflogin.html> to sign in.
+
+`load_data.sql` seeds this staff account:
+
+- **Email:** `Smith.James@university.edu`
+- **Password:** `test-password`
+
