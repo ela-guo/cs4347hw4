@@ -140,10 +140,16 @@ CREATE TABLE loan (
     catalog_id      INT(8),
     card_no         INT(8),
     emp_id          INT,
+    open_copy       VARCHAR(40) GENERATED ALWAYS AS (
+                        IF(return_date IS NULL AND catalog_id IS NOT NULL,
+                           CONCAT(catalog_id, '#', copy_no),
+                           NULL)
+                    ) STORED,
     PRIMARY KEY (loan_id),
     FOREIGN KEY (catalog_id) REFERENCES material(catalog_id) ON DELETE SET NULL,
     FOREIGN KEY (card_no) REFERENCES patron(card_no) ON DELETE SET NULL,
-    FOREIGN KEY (emp_id) REFERENCES staff(emp_id) ON DELETE SET NULL    
+    FOREIGN KEY (emp_id) REFERENCES staff(emp_id) ON DELETE SET NULL,
+    UNIQUE KEY uq_one_open_loan (open_copy)
 ) ENGINE = InnoDB;
 -- catalog id is set to null, since we want to keep record that the transaction occurred. same for removal of any others 
 

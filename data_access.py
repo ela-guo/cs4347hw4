@@ -59,6 +59,7 @@ def create_address(city, state):
 
 def create_patron(fname, lname, email, password_hash, street, zip_code, member_type, phone):
     db = get_db()
+    db.autocommit(True)
     try:
         with db.cursor() as cursor:
             cursor.execute(
@@ -75,10 +76,8 @@ def create_patron(fname, lname, email, password_hash, street, zip_code, member_t
                 "INSERT INTO patron_phone (card_no, phone_no) VALUES (%s, %s)",
                 (card_no, phone),
             )
-        db.commit()
         return card_no
     except Exception:
-        db.rollback()
         raise
 
 
@@ -206,18 +205,18 @@ def get_pending_hold(card_no, catalog_id):
 
 def create_hold(card_no, catalog_id):
     db = get_db()
+    db.autocommit(True)
     try:
-        db.begin()
         with db.cursor() as cursor:
             cursor.execute(
-                "SELECT card_no FROM patron WHERE card_no = %s FOR UPDATE",
+                "SELECT card_no FROM patron WHERE card_no = %s",
                 (card_no,),
             )
             if cursor.fetchone() is None:
                 raise LibraryActionError("Patron was not found.")
 
             cursor.execute(
-                "SELECT catalog_id FROM material WHERE catalog_id = %s FOR UPDATE",
+                "SELECT catalog_id FROM material WHERE catalog_id = %s",
                 (catalog_id,),
             )
             if cursor.fetchone() is None:
@@ -242,19 +241,17 @@ def create_hold(card_no, catalog_id):
                 """,
                 (card_no, catalog_id),
             )
-        db.commit()
     except Exception:
-        db.rollback()
         raise
 
 
 def cancel_hold(card_no, catalog_id):
     db = get_db()
+    db.autocommit(True)
     try:
-        db.begin()
         with db.cursor() as cursor:
             cursor.execute(
-                "SELECT card_no FROM patron WHERE card_no = %s FOR UPDATE",
+                "SELECT card_no FROM patron WHERE card_no = %s",
                 (card_no,),
             )
             if cursor.fetchone() is None:
@@ -267,7 +264,6 @@ def cancel_hold(card_no, catalog_id):
                 WHERE card_no = %s AND catalog_id = %s AND status = 'Pending'
                 ORDER BY date_placed DESC
                 LIMIT 1
-                FOR UPDATE
                 """,
                 (card_no, catalog_id),
             )
@@ -283,9 +279,7 @@ def cancel_hold(card_no, catalog_id):
                 """,
                 (card_no, catalog_id, hold["date_placed"]),
             )
-        db.commit()
     except Exception:
-        db.rollback()
         raise
 
 
@@ -306,11 +300,11 @@ def get_active_digital_access(card_no, catalog_id):
 
 def cancel_digital_access(card_no, catalog_id):
     db = get_db()
+    db.autocommit(True)
     try:
-        db.begin()
         with db.cursor() as cursor:
             cursor.execute(
-                "SELECT card_no FROM patron WHERE card_no = %s FOR UPDATE",
+                "SELECT card_no FROM patron WHERE card_no = %s",
                 (card_no,),
             )
             if cursor.fetchone() is None:
@@ -325,7 +319,6 @@ def cancel_digital_access(card_no, catalog_id):
                   AND (end_date IS NULL OR end_date > CURRENT_TIMESTAMP)
                 ORDER BY start_date DESC
                 LIMIT 1
-                FOR UPDATE
                 """,
                 (card_no, catalog_id),
             )
@@ -344,9 +337,7 @@ def cancel_digital_access(card_no, catalog_id):
             )
             if cursor.rowcount != 1:
                 raise LibraryActionError("The digital access could not be cancelled.")
-        db.commit()
     except Exception:
-        db.rollback()
         raise
 
 
@@ -355,6 +346,7 @@ def start_digital_access(card_no, catalog_id):
     try:
         db.begin()
         with db.cursor() as cursor:
+            # Strict 2PL: serialize access decisions for this patron.
             cursor.execute(
                 """
                 SELECT p.card_no, m.loan_period
@@ -369,6 +361,7 @@ def start_digital_access(card_no, catalog_id):
             if patron is None:
                 raise LibraryActionError("Patron was not found.")
 
+            # Serialize capacity decisions for this material until commit.
             cursor.execute(
                 """
                 SELECT
@@ -397,17 +390,21 @@ def start_digital_access(card_no, catalog_id):
             if material["material_type"] == "Other":
                 raise LibraryActionError("This material does not support digital access.")
 
+            # Lock an existing active access row when present instead of using
+            # a plain snapshot read for this duplicate-access decision.
             cursor.execute(
                 """
-                SELECT COUNT(*) AS patron_accesses
+                SELECT start_date
                 FROM access
                 WHERE card_no = %s AND catalog_id = %s
                   AND start_date <= CURRENT_TIMESTAMP
                   AND (end_date IS NULL OR end_date > CURRENT_TIMESTAMP)
+                LIMIT 1
+                FOR UPDATE
                 """,
                 (card_no, catalog_id),
             )
-            if cursor.fetchone()["patron_accesses"] > 0:
+            if cursor.fetchone() is not None:
                 raise LibraryActionError("You already have active access to this material.")
 
             if material["material_type"] == "Streaming":
@@ -455,6 +452,7 @@ def checkout_copy(card_no, catalog_id, copy_no, emp_id):
     try:
         db.begin()
         with db.cursor() as cursor:
+            # Strict 2PL: serialize the loan-limit decision for this patron.
             cursor.execute(
                 """
                 SELECT p.card_no, m.max_loans, m.loan_period
@@ -469,6 +467,7 @@ def checkout_copy(card_no, catalog_id, copy_no, emp_id):
             if patron is None:
                 raise LibraryActionError("Patron was not found.")
 
+            # This aggregate is safe while the patron row remains locked.
             cursor.execute(
                 "SELECT COUNT(*) AS open_loans FROM loan WHERE card_no = %s AND return_date IS NULL",
                 (card_no,),
@@ -476,6 +475,7 @@ def checkout_copy(card_no, catalog_id, copy_no, emp_id):
             if cursor.fetchone()["open_loans"] >= patron["max_loans"]:
                 raise LibraryActionError("This patron has reached their loan limit.")
 
+            # Serialize availability decisions for this copy.
             cursor.execute(
                 """
                 SELECT status
@@ -527,6 +527,7 @@ def return_loan(loan_id):
     try:
         db.begin()
         with db.cursor() as cursor:
+            # Serialize repeated returns of this loan.
             cursor.execute(
                 """
                 SELECT catalog_id, copy_no, return_date
@@ -544,6 +545,7 @@ def return_loan(loan_id):
             if loan["catalog_id"] is None or loan["copy_no"] is None:
                 raise LibraryActionError("This loan is not associated with a copy.")
 
+            # Serialize the copy transition that completes this return.
             cursor.execute(
                 """
                 SELECT status
