@@ -7,7 +7,7 @@
 
 ## Install Python dependencies
 
-A virtual environment is recommended, but not required. It keeps this project's packages separate from other Python projects. In VS Code, open **Terminal > New Terminal** at the repository folder. The following commands use PowerShell, the usual Windows default:
+A virtual environment is recommended, but not required. It keeps this project's packages separate from other Python projects. Clone the repository in VS Code. In VS Code, open **Terminal > New Terminal** at the repository folder. The following commands use PowerShell, the usual Windows default:
 
 ```powershell
 python -m venv .venv
